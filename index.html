@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>釣魚網站鑑識官 | Phish or Safe?</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 開始畫面 -->
+    <section id="screen-start" class="screen active" aria-labelledby="game-title">
+      <div class="panel start-panel">
+        <div class="logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" class="shield-svg">
+            <path d="M32 4 L56 14 V30 C56 45 45 55 32 60 C19 55 8 45 8 30 V14 Z" fill="none" stroke="currentColor" stroke-width="3" />
+            <path d="M22 32 L29 39 L43 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <p class="eyebrow">CYBER FORENSICS TRAINING</p>
+        <h1 id="game-title" class="game-title">釣魚網站鑑識官</h1>
+        <p class="game-subtitle">Phish or Safe?</p>
+
+        <div class="rules-box">
+          <h2>鑑識任務說明</h2>
+          <ul>
+            <li><strong>檢查三大破綻：</strong>寄件人真實網域、連結拼字陷阱（如 <code>0/O</code>、<code>1/l</code>、假子網域）與緊急誘導話術。</li>
+            <li><strong>限時 60 秒：</strong>快速判斷每封信件是「安全」或「詐騙」，連續答對可累積連擊加分！</li>
+            <li><strong>守護 3 點護盾：</strong>誤判或單題超時會損失 1 點護盾，撐過 60 秒即過關。</li>
+          </ul>
+          <div class="shortcut-hints">
+            <span><kbd>←</kbd> / <kbd>A</kbd> 安全</span>
+            <span><kbd>→</kbd> / <kbd>D</kbd> 詐騙</span>
+            <span><kbd>P</kbd> / <kbd>Esc</kbd> 暫停</span>
+            <span><kbd>M</kbd> 靜音</span>
+          </div>
+        </div>
+
+        <div class="highscore-pill">
+          <span>歷史最高分</span>
+          <strong id="start-highscore">0</strong>
+        </div>
+
+        <p id="live-intel-status" class="intel-status">正在檢查 165 最新情資...</p>
+
+        <button id="btn-start" class="btn btn-primary btn-lg" type="button">
+          開始鑑識
+        </button>
+      </div>
+    </section>
+
+    <!-- 遊戲主畫面 -->
+    <section id="screen-game" class="screen" aria-label="遊戲進行中">
+      <!-- 頂部 HUD -->
+      <header class="hud">
+        <div class="hud-group">
+          <div class="hud-stat">
+            <span class="hud-label">分數</span>
+            <strong id="hud-score" class="hud-value">0</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">連擊</span>
+            <strong id="hud-combo" class="hud-value accent-cyan">x1</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">難度</span>
+            <strong id="hud-level" class="hud-value">LV.1</strong>
+          </div>
+        </div>
+
+        <div class="hud-timer-wrap">
+          <span class="hud-label">剩餘時間</span>
+          <strong id="hud-time" class="hud-timer">60.0s</strong>
+        </div>
+
+        <div class="hud-group hud-right">
+          <div id="hud-lives" class="lives-wrap" aria-label="剩餘生命值"></div>
+          <button id="btn-mute" class="icon-btn" type="button" title="靜音切換 (M)" aria-label="靜音切換">
+            <span id="icon-sound-on" aria-hidden="true">🔊</span>
+            <span id="icon-sound-off" class="hidden" aria-hidden="true">🔇</span>
+          </button>
+          <button id="btn-pause" class="icon-btn" type="button" title="暫停遊戲 (P / Esc)" aria-label="暫停遊戲">
+            ⏸
+          </button>
+        </div>
+      </header>
+
+      <!-- Canvas 資安掃描儀與動畫區 -->
+      <div class="canvas-stage">
+        <canvas id="scanner-canvas" aria-label="資安掃描儀視覺畫布"></canvas>
+      </div>
+
+      <!-- 模擬信件與網址鑑識區 -->
+      <main id="inspection-card" class="inspection-card">
+        <div class="email-header">
+          <div class="sender-row">
+            <div class="avatar-circle" id="email-avatar" aria-hidden="true">?</div>
+            <div class="sender-meta">
+              <div class="sender-name" id="email-sender-name">載入中...</div>
+              <div class="sender-addr" id="email-sender-addr">loading@example.com</div>
+            </div>
+            <div class="case-badges">
+              <span id="intel-badge" class="intel-badge hidden">🔥 最新真實情資</span>
+              <span class="case-tag" id="case-tag">CASE #01</span>
+            </div>
+          </div>
+          <div class="subject-row">
+            <span class="field-label">主旨</span>
+            <h2 id="email-subject" class="email-subject">載入中...</h2>
+          </div>
+        </div>
+
+        <div class="email-body" id="email-body">
+          正在擷取封包內容...
+        </div>
+
+        <div class="url-bar-wrap">
+          <span class="url-label">目標連結網址</span>
+          <div class="url-bar">
+            <span class="url-icon" aria-hidden="true">🔗</span>
+            <code id="email-url" class="url-text">https://example.com</code>
+          </div>
+        </div>
+
+        <!-- 單題回饋解析層 -->
+        <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="polite">
+          <div class="feedback-title" id="feedback-title">判定正確！</div>
+          <p class="feedback-reason" id="feedback-reason">解析說明</p>
+        </div>
+      </main>
+
+      <!-- 底部操作按鈕 -->
+      <footer class="controls-bar">
+        <button id="btn-safe" class="btn btn-safe" type="button">
+          <span class="btn-main">✓ 安全 (SAFE)</span>
+          <span class="btn-key">鍵盤 ← / A</span>
+        </button>
+        <button id="btn-phish" class="btn btn-phish" type="button">
+          <span class="btn-main">⚠ 詐騙 (PHISH)</span>
+          <span class="btn-key">鍵盤 → / D</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- 暫停遮罩 -->
+    <div id="screen-pause" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="panel modal-panel">
+        <p class="eyebrow">SYSTEM PAUSED</p>
+        <h2 id="pause-title">鑑識暫停</h2>
+        <p class="modal-desc">資安掃描儀已凍結，隨時可恢復作業。</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">繼續鑑識 (P / Esc)</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">重新開始</button>
+          <button id="btn-pause-home" class="btn btn-ghost" type="button">返回主畫面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 結束畫面 -->
+    <section id="screen-gameover" class="screen" aria-labelledby="gameover-title">
+      <div class="panel end-panel">
+        <div id="end-badge" class="end-badge">任務完成</div>
+        <h2 id="gameover-title" class="end-title">鑑識報告</h2>
+        <p id="end-rank" class="end-rank">S 級首席鑑識官</p>
+
+        <div id="new-record-badge" class="new-record hidden">★ 刷新歷史最高紀錄 ★</div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">本次分數</span>
+            <strong id="end-score" class="stat-value">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">歷史最高分</span>
+            <strong id="end-highscore" class="stat-value accent-cyan">0</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">準確率</span>
+            <strong id="end-accuracy" class="stat-value">0%</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">最高連擊</span>
+            <strong id="end-combo" class="stat-value">x1</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-restart" class="btn btn-primary btn-lg" type="button">一鍵重新開始</button>
+          <button id="btn-home" class="btn btn-ghost" type="button">返回主畫面</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="./game.js"></script>
+</body>
+</html>
